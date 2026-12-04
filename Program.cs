@@ -10,6 +10,8 @@ builder.Services.AddControllers();
 // Trivy service
 builder.Services.AddSingleton<ITrivyService, TrivyScanService>();
 
+builder.Services.AddSingleton<ISbomService, TrivySbomService>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -22,7 +24,11 @@ app.UseHttpsRedirection();
 // Internal API Key protection
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api/trivy/scan"))
+    var requiresApiKey =
+    context.Request.Path.StartsWithSegments("/api/trivy/scan") ||
+    context.Request.Path.StartsWithSegments("/api/trivy/sbom");
+
+    if (requiresApiKey)
     {
         var configuredApiKey =
             app.Configuration["InternalApiKey"];
