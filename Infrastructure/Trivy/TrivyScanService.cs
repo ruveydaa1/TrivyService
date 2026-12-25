@@ -1,4 +1,3 @@
-
 using System.Diagnostics;
 using System.Text.Json;
 using TrivyService.Application.Interfaces;
@@ -184,6 +183,8 @@ public class TrivyScanService : ITrivyService
                 var cweIds =
                     GetStringArray(vulnerability, "CweIDs");
 
+                var cvssScore = GetCvssScore(vulnerability);
+
                 var owaspCategories =
                     GetOwaspCategories(cweIds);
 
@@ -205,6 +206,7 @@ public class TrivyScanService : ITrivyService
 
                     Category = "SCA",
                     Severity = GetString(vulnerability, "Severity"),
+                    CvssScore = cvssScore,
 
                     PackageName = GetString(vulnerability, "PkgName"),
                     InstalledVersion = GetString(vulnerability, "InstalledVersion"),
@@ -296,5 +298,31 @@ public class TrivyScanService : ITrivyService
                property.ValueKind == JsonValueKind.String
             ? property.GetString() ?? string.Empty
             : string.Empty;
+    }
+
+    private static decimal? GetCvssScore(JsonElement vulnerability)
+    {
+        if (!vulnerability.TryGetProperty("CVSS", out var cvss))
+            return null;
+
+        // Öncelik: NVD CVSS v3
+        if (cvss.TryGetProperty("nvd", out var nvd) &&
+            nvd.TryGetProperty("V3Score", out var nvdScore) &&
+            nvdScore.TryGetDecimal(out var nvdValue))
+        {
+            return nvdValue;
+        }
+
+        // İkinci tercih: diğer kaynakların CVSS v3 skoru
+        foreach (var source in cvss.EnumerateObject())
+        {
+            if (source.Value.TryGetProperty("V3Score", out var score) &&
+                score.TryGetDecimal(out var value))
+            {
+                return value;
+            }
+        }
+
+        return null;
     }
 }
