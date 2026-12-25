@@ -49,6 +49,8 @@ public class TrivySbomService : ISbomService
             startInfo.ArgumentList.Add("--rm");
             startInfo.ArgumentList.Add("aquasec/trivy:latest");
             startInfo.ArgumentList.Add("repo");
+            startInfo.ArgumentList.Add("--scanners");
+            startInfo.ArgumentList.Add("vuln");
             startInfo.ArgumentList.Add("--format");
             startInfo.ArgumentList.Add("cyclonedx");
             startInfo.ArgumentList.Add(request.Source);
